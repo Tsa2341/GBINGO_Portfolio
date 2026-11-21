@@ -1,52 +1,88 @@
 # G.BINGO Ltd — Company Website
 
-Next.js 16 + Tailwind CSS 4, Sanity CMS (embedded at `/studio`), GSAP + Motion + Lenis animations, and a quote form sent through Resend.
+Next.js 16 + Tailwind CSS 4 with Payload CMS built in (admin at `/admin`), Postgres, GSAP + Motion + Lenis animations, and a quote form that saves requests privately in the CMS and emails a notification through Mailjet or Gmail SMTP.
 
-The site runs without any accounts: until Sanity is configured it uses the content in `src/lib/fallback.ts`.
+All site content comes from Payload. Pages are cached for up to an hour and refresh within seconds when content is edited in the admin. If content is missing, visitors see a maintenance page. If the database is unreachable while refreshing, the last cached page keeps being served.
+
+## Requirements
+
+- Node.js 24.22.1+ (pinned with Volta in `package.json`)
+- pnpm
+- PostgreSQL (local install for development)
 
 ## Develop
 
 ```bash
+createdb gbingo          # once, on your local Postgres
+cp .env.example .env     # then fill in DATABASE_URL, PAYLOAD_SECRET, ADMIN_EMAIL, ADMIN_PASSWORD
 pnpm install
+pnpm seed                # first time: creates the admin user and the starting content
 pnpm dev
 ```
 
-Open http://localhost:3000. Copy `.env.example` to `.env.local` and fill in the values you have.
+- Site: http://localhost:3000
+- Admin: http://localhost:3000/admin — sign in with `ADMIN_EMAIL` / `ADMIN_PASSWORD`.
+
+In development the database schema is synced automatically. Without S3 settings, uploads are stored in `./media`.
 
 ## Structure
 
 | Path | Purpose |
 |---|---|
-| `src/app/(site)/page.tsx` | Home page (all sections) |
-| `src/components/` | Sections: Hero, About, Services, Partners, Projects, WhyUs, Contact, QuoteForm |
-| `src/lib/content.ts` | Fetches Sanity content (cached, tag `sanity`), falls back to `fallback.ts` |
-| `src/sanity/schemaTypes.ts` | CMS content model: Company Settings, Services, Projects, Partners |
-| `src/app/studio/` | Embedded Sanity Studio at `/studio` |
-| `src/app/api/revalidate/` | Webhook endpoint that refreshes content after edits |
-| `src/app/actions.ts` | Quote form server action (Resend) |
+| `src/app/(site)/` | Public website: layout, page, maintenance page (`error.tsx`) |
+| `src/app/(payload)/` | Payload admin and API routes |
+| `src/payload.config.ts` | Payload configuration (Postgres, Neon Object Storage) |
+| `src/collections/` | Services, Projects, Partners, Media, Users, Quote Requests |
+| `src/globals/Settings.ts` | Company Settings (contact details, mission, stats…) |
+| `src/migrations/` | Database migrations for production |
+| `src/lib/content.ts` | Loads site content (cached, tag `cms`) |
+| `src/app/actions.ts` | Quote form: saves the request, then emails a notification |
+| `scripts/seed/` | `pnpm seed`: starting content (`data.ts`) and partner logos |
 
-## Set up the CMS (free)
+## Quote requests
 
-1. Create a project at https://www.sanity.io/manage (free plan), dataset `production`.
-2. Put the project ID in `NEXT_PUBLIC_SANITY_PROJECT_ID`.
-3. In the Sanity project → API → CORS origins, add `http://localhost:3000` and your live URL (allow credentials).
-4. Visit `/studio`, sign in, and fill in Company Settings, Partners (with logos), Services and Projects.
-   Empty lists keep showing the built-in content.
-5. Instant updates: in Sanity → API → Webhooks, add a webhook to `https://<your-site>/api/revalidate`,
-   trigger on create/update/delete, and set a secret equal to `SANITY_REVALIDATE_SECRET`.
-   Without the webhook, content still refreshes within about an hour.
+Requests from the website appear in the admin under **Inbox → Quote Requests**. They are private: only signed-in admin users can read them. Each request has a **status** (New, In progress, Quoted, Won, Lost), a **resolved** checkbox and internal notes. The list can be searched (name, organisation, email, phone, details) and filtered (e.g. status, resolved).
 
-## Set up the quote form (free)
+## Seeding
 
-1. Create a Resend account and API key → `RESEND_API_KEY`.
-2. `QUOTE_TO_EMAIL` = the inbox that receives requests.
-3. Verify your domain in Resend and set `QUOTE_FROM_EMAIL`. Until then Resend only delivers to the account owner's own email.
+`pnpm seed` uploads the partner logos and creates or updates Company Settings, the services, partners and projects from `scripts/seed/data.ts`. Running it again updates those documents with the seed content, so only re-run it on purpose.
 
-If these are missing, the form shows a message asking visitors to call or WhatsApp.
+If the database has no users, it also creates the first admin from `ADMIN_EMAIL` and `ADMIN_PASSWORD` (at least 12 characters), and stops with an error when they are missing. Payload lets anyone create the first account at `/admin` while no user exists, so always seed before a database is reachable from a public site. Once a user exists, the admin variables are ignored and can be removed.
+
+## Database changes
+
+After changing collections or fields, create a migration and commit it:
+
+```bash
+pnpm payload migrate:create <name>
+```
 
 ## Deploy on Netlify (free)
 
-1. Push to GitHub, then in Netlify: **Add new site → Import from Git** and pick the repo.
-2. Netlify detects Next.js; `netlify.toml` sets `pnpm build`.
-3. Add the environment variables from `.env.example` under **Site configuration → Environment variables**.
-4. Add your live URL to Sanity CORS origins and point the webhook at it.
+1. **Database:** create a free Neon project and copy its connection string.
+2. **Media storage:** in the same Neon project, create an Object Storage bucket and credentials with
+   `storage:read` and `storage:write` scopes. Note the branch's storage endpoint and region.
+3. **Prepare the production database from your machine, before the first deploy**, with the Neon `DATABASE_URL`,
+   the storage `S3_*` values (so the logos go to Neon storage) and the admin credentials set:
+   ```bash
+   NODE_ENV=production pnpm payload migrate
+   pnpm seed
+   ```
+   This creates the tables, the first admin user and the starting content, so `/admin` is never open for sign-up.
+4. Push to GitHub, then in Netlify: **Add new site → Import from Git**. `netlify.toml` runs the migrations, then builds.
+5. Under **Site configuration → Environment variables**, add `DATABASE_URL` (Neon), a new `PAYLOAD_SECRET`,
+   the `S3_*` storage values and the email values. `ADMIN_EMAIL` and `ADMIN_PASSWORD` are not needed there.
+6. Sign in at `/admin` on the live site with the admin credentials.
+
+## Email
+
+Email is used for quote notifications (to `QUOTE_TO_EMAIL`) and admin password resets. Pick a provider with
+`EMAIL_PROVIDER`; both send over SMTP through Payload's Nodemailer adapter (`src/lib/email.ts`).
+
+| `EMAIL_PROVIDER` | Settings | Notes |
+|---|---|---|
+| `mailjet` | `MAILJET_API_KEY`, `MAILJET_SECRET_KEY`, `EMAIL_FROM_ADDRESS` | The sender must be verified in Mailjet. A Gmail sender fails DMARC alignment and may land in spam; a sender on your own domain (with Mailjet's SPF/DKIM records) avoids that. |
+| `gmail` | `GMAIL_USER`, `GMAIL_APP_PASSWORD` | Needs 2-Step Verification and an app password on that Google account. Sends from `GMAIL_USER`; personal accounts are limited to roughly 500 emails a day. |
+
+`EMAIL_FROM_NAME` sets the sender name. With `EMAIL_PROVIDER` empty, no email is sent: quote requests are still
+saved in the admin, and Payload prints its own emails (like password resets) to the server log.

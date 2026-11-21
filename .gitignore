@@ -20,6 +20,9 @@
 # production
 /build
 
+# local Payload uploads (production uses Neon Object Storage)
+/media
+
 # misc
 .DS_Store
 *.pem

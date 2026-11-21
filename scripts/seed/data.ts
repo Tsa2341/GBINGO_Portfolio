@@ -1,6 +1,9 @@
-import type { SiteContent } from "./types";
+import type { Service, ServiceCategory, Settings } from "../../src/lib/types";
 
-export const fallbackContent: SiteContent = {
+type SeedPartner = { id: string; name: string; file: string };
+type SeedProject = { title: string; partner: string; category: ServiceCategory; summary: string; highlight?: string };
+
+export const seed: { settings: Settings; services: Service[]; projects: SeedProject[]; partners: SeedPartner[] } = {
   settings: {
     companyName: "G.BINGO Ltd",
     tagline: "Supplies, branding and IT that keep organisations moving.",
@@ -82,63 +85,57 @@ export const fallbackContent: SiteContent = {
   projects: [
     {
       title: "Office Supplies & Stationery",
-      client: "COPEDU Plc",
+      partner: "copedu",
       category: "stationery",
       summary:
         "Supplied office supplies and stationery supporting COPEDU's administrative and operational activities.",
       highlight: "Certificate of Good Completion issued",
-      logo: "/logos/copedu.jpg",
     },
     {
       title: "Strategic Plan Printing",
-      client: "BDO East Africa",
+      partner: "bdo",
       category: "branding",
       summary:
         "Professional printing of the ADEPR Church Visionary Goals 2050 and Strategic Plan 2024–2028.",
       highlight: "1,000 copies printed",
-      logo: "/logos/bdo.jpg",
     },
     {
       title: "Maintenance Spare Parts",
-      client: "JICA Rwanda Office",
+      partner: "jica",
       category: "general",
       summary:
         "Supplied spare parts required for general maintenance operations at the Japan International Cooperation Agency Rwanda Office.",
-      logo: "/logos/jica.jpg",
     },
     {
       title: "Construction Materials Supply",
-      client: "APEFE / Rwanda Private Sector Federation",
+      partner: "apefe",
       category: "general",
       summary:
         "Supplied and installed construction materials under a framework contract supporting the Imanzi Business Institute project.",
       highlight: "Framework contract",
-      logo: "/logos/apefe.jpg",
     },
     {
       title: "Personal Protective Equipment",
-      client: "REIME Rwanda Ltd",
+      partner: "reime",
       category: "general",
       summary:
         "Supply of PPE under a framework agreement, with reliable procurement and delivery based on purchase orders.",
       highlight: "Framework agreement",
-      logo: "/logos/reime.jpg",
     },
     {
       title: "Personal Protective Equipment",
-      client: "NETIS Rwanda Ltd",
+      partner: "netis",
       category: "general",
       summary:
         "Delivered PPE and related materials according to client specifications and logistics requirements.",
-      logo: "/logos/netis.jpg",
     },
   ],
   partners: [
-    { name: "COPEDU Plc", logo: "/logos/copedu.jpg" },
-    { name: "BDO East Africa", logo: "/logos/bdo.jpg" },
-    { name: "JICA", logo: "/logos/jica.jpg" },
-    { name: "APEFE", logo: "/logos/apefe.jpg" },
-    { name: "NETIS", logo: "/logos/netis.jpg" },
-    { name: "Reime", logo: "/logos/reime.jpg" },
+    { id: "copedu", name: "COPEDU Plc", file: "copedu.jpg" },
+    { id: "bdo", name: "BDO East Africa", file: "bdo.jpg" },
+    { id: "jica", name: "JICA Rwanda Office", file: "jica.jpg" },
+    { id: "apefe", name: "APEFE / Rwanda Private Sector Federation", file: "apefe.jpg" },
+    { id: "netis", name: "NETIS Rwanda Ltd", file: "netis.jpg" },
+    { id: "reime", name: "REIME Rwanda Ltd", file: "reime.jpg" },
   ],
 };

@@ -1,6 +1,7 @@
 "use server";
 
-import { Resend } from "resend";
+import { getPayload, type Payload } from "payload";
+import config from "@payload-config";
 import { z } from "zod";
 
 export type QuoteState = { status: "idle" | "success" | "error"; message?: string };
@@ -13,6 +14,32 @@ const schema = z.object({
   email: z.email("Please enter a valid email."),
   phone: z.string().trim().max(40).optional(),
 });
+
+type Quote = z.infer<typeof schema>;
+
+async function notify(payload: Payload, q: Quote) {
+  const { EMAIL_PROVIDER, QUOTE_TO_EMAIL } = process.env;
+  if (!EMAIL_PROVIDER || !QUOTE_TO_EMAIL) return;
+
+  try {
+    await payload.sendEmail({
+      to: QUOTE_TO_EMAIL,
+      replyTo: q.email,
+      subject: `Quote request — ${q.organisation || q.name}`,
+      text: [
+        `Services: ${q.services.join(", ")}`,
+        `Name: ${q.name}`,
+        `Organisation: ${q.organisation ?? "-"}`,
+        `Email: ${q.email}`,
+        `Phone: ${q.phone ?? "-"}`,
+        "",
+        q.details,
+      ].join("\n"),
+    });
+  } catch (error) {
+    console.error("Quote email failed", error);
+  }
+}
 
 export async function sendQuote(_: QuoteState, formData: FormData): Promise<QuoteState> {
   if (formData.get("company_website")) return { status: "success" };
@@ -27,31 +54,19 @@ export async function sendQuote(_: QuoteState, formData: FormData): Promise<Quot
   });
   if (!parsed.success) return { status: "error", message: parsed.error.issues[0]?.message };
 
-  const { RESEND_API_KEY, QUOTE_TO_EMAIL, QUOTE_FROM_EMAIL } = process.env;
-  if (!RESEND_API_KEY || !QUOTE_TO_EMAIL) {
-    return { status: "error", message: "Online requests are not available right now. Please call or WhatsApp us." };
-  }
-
-  const q = parsed.data;
-  const { error } = await new Resend(RESEND_API_KEY).emails.send({
-    from: QUOTE_FROM_EMAIL || "G.BINGO Website <onboarding@resend.dev>",
-    to: QUOTE_TO_EMAIL,
-    replyTo: q.email,
-    subject: `Quote request — ${q.organisation || q.name}`,
-    text: [
-      `Services: ${q.services.join(", ")}`,
-      `Name: ${q.name}`,
-      `Organisation: ${q.organisation ?? "-"}`,
-      `Email: ${q.email}`,
-      `Phone: ${q.phone ?? "-"}`,
-      "",
-      q.details,
-    ].join("\n"),
-  });
-
-  if (error) {
-    console.error("Resend error", error);
+  let payload: Payload;
+  try {
+    payload = await getPayload({ config });
+    await payload.create({
+      collection: "quote-requests",
+      data: { ...parsed.data, status: "new", resolved: false },
+      overrideAccess: true,
+    });
+  } catch (error) {
+    console.error("Saving quote request failed", error);
     return { status: "error", message: "We couldn’t send your request. Please call or WhatsApp us." };
   }
+
+  await notify(payload, parsed.data);
   return { status: "success" };
 }

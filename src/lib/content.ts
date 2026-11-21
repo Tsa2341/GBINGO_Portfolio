@@ -1,52 +1,72 @@
 import { cacheLife, cacheTag } from "next/cache";
-import { createClient, defineQuery } from "next-sanity";
-import { apiVersion, dataset, isSanityConfigured, projectId } from "@/sanity/env";
-import { fallbackContent } from "./fallback";
-import type { Partner, Project, Service, Settings, SiteContent } from "./types";
+import { getPayload } from "payload";
+import config from "@payload-config";
+import { CONTENT_TAG } from "@/collections/revalidate";
+import type { Media, Partner } from "@/payload-types";
+import type { ServiceCategory, SiteContent } from "./types";
 
-const query = defineQuery(`{
-  "settings": *[_id == "settings"][0]{
-    companyName, tagline, intro, mission, vision, values, advantages, clients,
-    phone, whatsapp, email, address, registration, founded, director, stats
-  },
-  "services": *[_type == "service"] | order(order asc){ key, title, summary, items },
-  "projects": *[_type == "project"] | order(order asc){
-    title, category, summary, highlight,
-    "client": client->name, "logo": client->logo.asset->url
-  },
-  "partners": *[_type == "partner"] | order(order asc){ name, website, "logo": logo.asset->url }
-}`);
-
-type Raw = {
-  settings: Partial<Settings> | null;
-  services: Service[];
-  projects: Project[];
-  partners: Partner[];
-};
-
-const pickList = <T,>(list: T[] | undefined, fallback: T[]) => (list && list.length ? list : fallback);
+const mediaUrl = (m: number | Media | null | undefined) => (m && typeof m === "object" ? (m.url ?? undefined) : undefined);
 
 export async function getSiteContent(): Promise<SiteContent> {
   "use cache";
   cacheLife("hours");
-  cacheTag("sanity");
+  cacheTag(CONTENT_TAG);
 
-  if (!isSanityConfigured) return fallbackContent;
+  const payload = await getPayload({ config });
+  const [settings, services, projects, partners] = await Promise.all([
+    payload.findGlobal({ slug: "settings" }),
+    payload.find({ collection: "services", sort: "order", limit: 50, pagination: false }),
+    payload.find({ collection: "projects", sort: "order", limit: 100, pagination: false, depth: 2 }),
+    payload.find({ collection: "partners", sort: "order", limit: 100, pagination: false }),
+  ]);
 
-  try {
-    const client = createClient({ projectId, dataset, apiVersion, useCdn: true });
-    const data = await client.fetch<Raw>(query);
-    const settings = Object.fromEntries(
-      Object.entries(data.settings ?? {}).filter(([, v]) => v !== null && v !== ""),
-    );
-    return {
-      settings: { ...fallbackContent.settings, ...settings },
-      services: pickList(data.services, fallbackContent.services),
-      projects: pickList(data.projects, fallbackContent.projects),
-      partners: pickList(data.partners, fallbackContent.partners),
-    };
-  } catch (error) {
-    console.error("Sanity fetch failed, using fallback content", error);
-    return fallbackContent;
-  }
+  const missing = [
+    !settings.companyName && "Company Settings",
+    !services.docs.length && "Services",
+    !projects.docs.length && "Projects",
+    !partners.docs.length && "Partners",
+  ].filter(Boolean);
+  if (missing.length) throw new Error(`CMS content missing: ${missing.join(", ")}. Run \`pnpm seed\`.`);
+
+  return {
+    settings: {
+      companyName: settings.companyName,
+      tagline: settings.tagline,
+      intro: settings.intro,
+      mission: settings.mission,
+      vision: settings.vision,
+      values: settings.values ?? [],
+      advantages: settings.advantages ?? [],
+      clients: settings.clients ?? [],
+      phone: settings.phone,
+      whatsapp: settings.whatsapp,
+      email: settings.email,
+      address: settings.address,
+      registration: settings.registration,
+      founded: settings.founded,
+      director: settings.director,
+      stats: (settings.stats ?? []).map((s) => ({ label: s.label, value: s.value, suffix: s.suffix ?? undefined })),
+    },
+    services: services.docs.map((s) => ({
+      key: s.key as ServiceCategory,
+      title: s.title,
+      summary: s.summary,
+      items: s.items ?? [],
+    })),
+    projects: projects.docs.map((p) => {
+      const client = typeof p.client === "object" ? (p.client as Partner) : undefined;
+      return {
+        title: p.title,
+        client: client?.name ?? "",
+        category: p.category as ServiceCategory,
+        summary: p.summary,
+        highlight: p.highlight ?? undefined,
+        logo: mediaUrl(client?.logo),
+      };
+    }),
+    partners: partners.docs.flatMap((p) => {
+      const logo = mediaUrl(p.logo);
+      return logo ? [{ name: p.name, logo, website: p.website ?? undefined }] : [];
+    }),
+  };
 }
