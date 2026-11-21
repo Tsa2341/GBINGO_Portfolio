@@ -9,7 +9,11 @@
     "start": "next start",
     "lint": "eslint",
     "payload": "payload",
-    "seed": "payload run scripts/seed/index.ts"
+    "seed": "payload run scripts/seed/index.ts",
+    "test": "pnpm test:unit && pnpm test:e2e",
+    "test:unit": "vitest run",
+    "test:e2e": "playwright test",
+    "test:e2e:db": "dropdb --if-exists $E2E_DB_NAME && createdb $E2E_DB_NAME && NODE_ENV=production payload migrate && payload run scripts/seed/index.ts"
   },
   "dependencies": {
     "@gsap/react": "^2.1.2",
@@ -30,6 +34,8 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.0",
+    "@playwright/test": "1.65.0",
     "@tailwindcss/turbopack": "4.3.3",
     "@types/node": "^24",
     "@types/react": "^19",
@@ -37,7 +43,8 @@
     "eslint": "^9",
     "eslint-config-next": "16.4.6",
     "tailwindcss": "4.3.3",
-    "typescript": "^5"
+    "typescript": "^5",
+    "vitest": "^5.1.1"
   },
   "engines": {
     "node": ">=24.22.1"

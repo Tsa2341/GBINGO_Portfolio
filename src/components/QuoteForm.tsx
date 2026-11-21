@@ -1,47 +1,93 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useCallback, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { sendQuote, type QuoteState } from "@/app/actions";
+import { track } from "@/lib/analytics";
 import type { Service } from "@/lib/types";
 
 const steps = ["Services", "Details", "Contact"];
 const ease = [0.22, 1, 0.36, 1] as const;
 
 const field =
-  "w-full rounded-2xl border border-white/15 bg-white/5 px-5 py-4 text-white placeholder:text-white/35 outline-none transition focus:border-gold focus:bg-white/10";
+  "w-full rounded-2xl border border-white/25 bg-white/5 px-5 py-4 text-white placeholder:text-white/55 outline-none transition focus:border-gold focus:bg-white/10 focus-visible:ring-2 focus-visible:ring-gold";
+const label = "mb-2 block text-sm font-medium text-white/85";
 
 export function QuoteForm({ services }: { services: Service[] }) {
   const [state, action, pending] = useActionState<QuoteState, FormData>(sendQuote, { status: "idle" });
   const [step, setStep] = useState(0);
   const [picked, setPicked] = useState<string[]>([]);
   const [details, setDetails] = useState("");
+  const successRef = useRef<HTMLDivElement>(null);
+  const started = useRef(false);
+  const moved = useRef(false);
 
   const canNext = step === 0 ? picked.length > 0 : step === 1 ? details.trim().length >= 10 : true;
-  const toggle = (t: string) => setPicked((p) => (p.includes(t) ? p.filter((x) => x !== t) : [...p, t]));
+
+  const toggle = (t: string) => {
+    if (!started.current) {
+      started.current = true;
+      track("form_start", { form_name: "quote_request" });
+    }
+    setPicked((p) => (p.includes(t) ? p.filter((x) => x !== t) : [...p, t]));
+  };
+
+  const goTo = (next: number) => {
+    moved.current = true;
+    setStep(next);
+    if (next > step) track("quote_step", { form_name: "quote_request", step: next + 1, step_name: steps[next] });
+  };
+
+  const focusHeading = useCallback((el: HTMLHeadingElement | null) => {
+    if (el && moved.current) el.focus();
+  }, []);
+
+  useEffect(() => {
+    if (state.status === "success") {
+      track("generate_lead", { lead_source: "website_quote_form", services: picked.join(", ") });
+      successRef.current?.focus();
+    }
+    // picked is read only at the moment of success
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state.status]);
 
   if (state.status === "success") {
     return (
-      <motion.div initial={{ opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }} className="py-16 text-center">
-        <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-gold text-4xl text-navy-deep">✓</div>
+      <motion.div
+        ref={successRef}
+        tabIndex={-1}
+        role="status"
+        initial={{ opacity: 0, scale: 0.96 }}
+        animate={{ opacity: 1, scale: 1 }}
+        className="py-16 text-center outline-none"
+      >
+        <div aria-hidden className="mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-gold text-4xl text-navy-deep">
+          ✓
+        </div>
         <h3 className="mt-8 font-display text-3xl font-semibold">Request received</h3>
-        <p className="mt-3 text-white/60">Thank you — we’ll get back to you within one business day.</p>
+        <p className="mt-3 text-white/75">Thank you — we’ll get back to you within one business day.</p>
       </motion.div>
     );
   }
 
   return (
-    <form action={action} className="relative">
-      <input type="text" name="company_website" tabIndex={-1} autoComplete="off" className="hidden" aria-hidden />
+    <form action={action} className="relative" aria-labelledby="quote-heading">
+      <h3 id="quote-heading" className="sr-only">
+        Request a quote
+      </h3>
+      <div aria-hidden className="hidden">
+        <label htmlFor="company_website">Leave this field empty</label>
+        <input id="company_website" type="text" name="company_website" tabIndex={-1} autoComplete="off" />
+      </div>
       {picked.map((p) => (
         <input key={p} type="hidden" name="services" value={p} />
       ))}
       <input type="hidden" name="details" value={details} />
 
-      <ol className="mb-10 flex items-center gap-3">
+      <ol className="mb-10 flex items-center gap-3" aria-label="Form progress">
         {steps.map((s, i) => (
-          <li key={s} className="flex flex-1 flex-col gap-2">
-            <div className="h-1 overflow-hidden rounded-full bg-white/10">
+          <li key={s} className="flex flex-1 flex-col gap-2" aria-current={i === step ? "step" : undefined}>
+            <div aria-hidden className="h-1 overflow-hidden rounded-full bg-white/15">
               <motion.div
                 className="h-full bg-gold"
                 initial={false}
@@ -49,12 +95,17 @@ export function QuoteForm({ services }: { services: Service[] }) {
                 transition={{ duration: 0.6, ease }}
               />
             </div>
-            <span className={`text-xs font-medium ${i <= step ? "text-white" : "text-white/40"}`}>
+            <span className={`text-xs font-medium ${i <= step ? "text-white" : "text-white/60"}`}>
+              <span className="sr-only">Step </span>
               {i + 1}. {s}
+              {i < step && <span className="sr-only"> (completed)</span>}
             </span>
           </li>
         ))}
       </ol>
+      <p className="sr-only" aria-live="polite">
+        Step {step + 1} of {steps.length}: {steps[step]}
+      </p>
 
       <div className="min-h-[300px]">
         <AnimatePresence mode="wait">
@@ -67,7 +118,12 @@ export function QuoteForm({ services }: { services: Service[] }) {
           >
             {step === 0 && (
               <fieldset>
-                <legend className="mb-6 font-display text-2xl font-semibold">What do you need?</legend>
+                <legend className="mb-6">
+                  <h4 ref={focusHeading} tabIndex={-1} className="font-display text-2xl font-semibold outline-none">
+                    What do you need?
+                  </h4>
+                  <span className="mt-1 block text-sm text-white/70">Choose one or more.</span>
+                </legend>
                 <div className="grid gap-3">
                   {[...services.map((s) => s.title), "Other supplies"].map((t) => {
                     const on = picked.includes(t);
@@ -77,12 +133,15 @@ export function QuoteForm({ services }: { services: Service[] }) {
                         type="button"
                         aria-pressed={on}
                         onClick={() => toggle(t)}
-                        className={`flex items-center justify-between rounded-2xl border px-5 py-4 text-left font-medium transition ${
-                          on ? "border-gold bg-gold text-navy-deep" : "border-white/15 bg-white/5 text-white hover:border-white/40"
+                        className={`flex items-center justify-between rounded-2xl border px-5 py-4 text-left font-medium transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold ${
+                          on ? "border-gold bg-gold text-navy-deep" : "border-white/25 bg-white/5 text-white hover:border-white/50"
                         }`}
                       >
                         {t}
-                        <span className={`flex h-6 w-6 items-center justify-center rounded-full border ${on ? "border-navy-deep" : "border-white/30"}`}>
+                        <span
+                          aria-hidden
+                          className={`flex h-6 w-6 items-center justify-center rounded-full border ${on ? "border-navy-deep" : "border-white/40"}`}
+                        >
                           {on ? "✓" : ""}
                         </span>
                       </button>
@@ -94,8 +153,11 @@ export function QuoteForm({ services }: { services: Service[] }) {
 
             {step === 1 && (
               <div>
-                <label htmlFor="details" className="mb-6 block font-display text-2xl font-semibold">
+                <h4 ref={focusHeading} tabIndex={-1} className="mb-6 font-display text-2xl font-semibold outline-none">
                   Tell us about the request
+                </h4>
+                <label htmlFor="details" className={label}>
+                  Request details
                 </label>
                 <textarea
                   id="details"
@@ -103,19 +165,46 @@ export function QuoteForm({ services }: { services: Service[] }) {
                   value={details}
                   onChange={(e) => setDetails(e.target.value)}
                   placeholder="Items, quantities, specifications, delivery date…"
+                  aria-describedby="details-hint"
+                  aria-required="true"
                   className={field}
                 />
+                <p id="details-hint" className="mt-2 text-sm text-white/70">
+                  At least 10 characters.
+                </p>
               </div>
             )}
 
             {step === 2 && (
               <div>
-                <p className="mb-6 font-display text-2xl font-semibold">How can we reach you?</p>
-                <div className="grid gap-3 sm:grid-cols-2">
-                  <input name="name" required placeholder="Full name *" autoComplete="name" className={field} />
-                  <input name="organisation" placeholder="Organisation" autoComplete="organization" className={field} />
-                  <input name="email" type="email" required placeholder="Email *" autoComplete="email" className={field} />
-                  <input name="phone" type="tel" placeholder="Phone" autoComplete="tel" className={field} />
+                <h4 ref={focusHeading} tabIndex={-1} className="mb-6 font-display text-2xl font-semibold outline-none">
+                  How can we reach you?
+                </h4>
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <div>
+                    <label htmlFor="quote-name" className={label}>
+                      Full name <span aria-hidden>*</span>
+                    </label>
+                    <input id="quote-name" name="name" required autoComplete="name" className={field} />
+                  </div>
+                  <div>
+                    <label htmlFor="quote-org" className={label}>
+                      Organisation
+                    </label>
+                    <input id="quote-org" name="organisation" autoComplete="organization" className={field} />
+                  </div>
+                  <div>
+                    <label htmlFor="quote-email" className={label}>
+                      Email <span aria-hidden>*</span>
+                    </label>
+                    <input id="quote-email" name="email" type="email" required autoComplete="email" className={field} />
+                  </div>
+                  <div>
+                    <label htmlFor="quote-phone" className={label}>
+                      Phone
+                    </label>
+                    <input id="quote-phone" name="phone" type="tel" autoComplete="tel" className={field} />
+                  </div>
                 </div>
               </div>
             )}
@@ -124,33 +213,37 @@ export function QuoteForm({ services }: { services: Service[] }) {
       </div>
 
       {state.status === "error" && (
-        <p role="alert" className="mt-4 rounded-xl bg-red-500/15 px-4 py-3 text-sm text-red-200">
+        <p role="alert" className="mt-4 rounded-xl bg-red-500/20 px-4 py-3 text-sm text-red-100">
           {state.message}
         </p>
       )}
 
       <div className="mt-8 flex items-center justify-between gap-4">
-        <button
-          type="button"
-          onClick={() => setStep((s) => s - 1)}
-          className={`rounded-full px-6 py-3 font-medium text-white/70 hover:text-white ${step === 0 ? "invisible" : ""}`}
-        >
-          ← Back
-        </button>
+        {step > 0 ? (
+          <button
+            type="button"
+            onClick={() => goTo(step - 1)}
+            className="rounded-full px-6 py-3 font-medium text-white/80 hover:text-white focus-visible:outline-2 focus-visible:outline-gold"
+          >
+            <span aria-hidden>← </span>Back
+          </button>
+        ) : (
+          <span />
+        )}
         {step < steps.length - 1 ? (
           <button
             type="button"
-            disabled={!canNext}
-            onClick={() => setStep((s) => s + 1)}
-            className="rounded-full bg-gold px-8 py-4 font-semibold text-navy-deep transition hover:scale-[1.03] disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:scale-100"
+            aria-disabled={!canNext}
+            onClick={() => canNext && goTo(step + 1)}
+            className="rounded-full bg-gold px-8 py-4 font-semibold text-navy-deep transition hover:scale-[1.03] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white aria-disabled:cursor-not-allowed aria-disabled:opacity-50 aria-disabled:hover:scale-100"
           >
-            Continue →
+            Continue<span aria-hidden> →</span>
           </button>
         ) : (
           <button
             type="submit"
             disabled={pending}
-            className="rounded-full bg-gold px-8 py-4 font-semibold text-navy-deep transition hover:scale-[1.03] disabled:opacity-60"
+            className="rounded-full bg-gold px-8 py-4 font-semibold text-navy-deep transition hover:scale-[1.03] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white disabled:opacity-60"
           >
             {pending ? "Sending…" : "Send request"}
           </button>

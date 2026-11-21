@@ -59,6 +59,7 @@ export function Hero({ tagline, intro, services }: { tagline: string; intro: str
     <section
       ref={root}
       id="top"
+      aria-labelledby="hero-heading"
       className="grain relative isolate flex min-h-dvh items-center overflow-hidden bg-navy-deep text-white"
     >
       <div className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(60%_60%_at_75%_40%,rgba(244,180,0,0.18),transparent_70%),radial-gradient(50%_50%_at_10%_90%,rgba(56,90,170,0.35),transparent_70%)]" />
@@ -105,16 +106,19 @@ export function Hero({ tagline, intro, services }: { tagline: string; intro: str
 
       <div className="hero-content mx-auto w-full max-w-7xl px-5 pb-20 pt-32 md:px-8">
         <p className="hero-fade mb-6 inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-4 py-1.5 text-xs font-medium uppercase tracking-[0.2em] text-gold-soft">
-          <span className="h-1.5 w-1.5 rounded-full bg-gold" /> Kigali, Rwanda · Since 2020
+          <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-gold" /> Kigali, Rwanda · Since 2020
         </p>
-        <h1 className="max-w-4xl font-display text-[clamp(2.5rem,6vw,5rem)] font-semibold leading-[1] tracking-tight">
-          {words.map((w, i) => (
-            <span key={i} className="inline-block overflow-hidden pb-[0.08em] align-bottom">
-              <span className="hero-word inline-block">{w}&nbsp;</span>
-            </span>
-          ))}
+        <h1 id="hero-heading" className="max-w-4xl font-display text-[clamp(2.5rem,6vw,5rem)] font-semibold leading-[1] tracking-tight">
+          <span className="sr-only">{tagline}</span>
+          <span aria-hidden>
+            {words.map((w, i) => (
+              <span key={i} className="inline-block overflow-hidden pb-[0.08em] align-bottom">
+                <span className="hero-word inline-block">{w}&nbsp;</span>
+              </span>
+            ))}
+          </span>
         </h1>
-        <p className="hero-fade mt-8 max-w-xl text-lg leading-relaxed text-white/70">{intro}</p>
+        <p className="hero-fade mt-8 max-w-xl text-lg leading-relaxed text-white/80">{intro}</p>
         <div className="hero-fade mt-10 flex flex-wrap gap-4">
           <a
             href="#quote"

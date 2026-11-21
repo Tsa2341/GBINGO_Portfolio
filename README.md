@@ -49,6 +49,35 @@ Requests from the website appear in the admin under **Inbox → Quote Requests**
 
 If the database has no users, it also creates the first admin from `ADMIN_EMAIL` and `ADMIN_PASSWORD` (at least 12 characters), and stops with an error when they are missing. Payload lets anyone create the first account at `/admin` while no user exists, so always seed before a database is reachable from a public site. Once a user exists, the admin variables are ignored and can be removed.
 
+## SEO
+
+- Metadata (title, description, canonical, Open Graph, Twitter, robots, verification) in `src/app/(site)/layout.tsx` and `page.tsx`; shared values in `src/lib/site.ts`. Set `NEXT_PUBLIC_SITE_URL` to the live domain.
+- `robots.txt`, `sitemap.xml` and the web manifest come from `src/app/robots.ts`, `sitemap.ts` and `manifest.ts`; `/admin` and `/api` are disallowed and sent with `X-Robots-Tag: noindex`.
+- Organization/LocalBusiness and WebSite structured data (JSON-LD) are built from Company Settings in `src/lib/jsonLd.ts`. Check them with Google's Rich Results Test after deploying.
+- Social preview image: `src/app/(site)/opengraph-image.tsx`; icons: `src/app/icon.svg` and `apple-icon.tsx`.
+- After going live, add the site to Google Search Console and Bing Webmaster Tools (set the verification codes) and submit `/sitemap.xml`.
+
+## Analytics
+
+Set `NEXT_PUBLIC_GTM_ID` (Google Tag Manager, configure GA4 inside it) or `NEXT_PUBLIC_GA_ID` (GA4 directly), and optionally `NEXT_PUBLIC_CLARITY_ID` (Microsoft Clarity). With any of them set:
+
+- Google Consent Mode v2 defaults to **denied**; a cookie banner lets visitors accept or decline, and "Cookie settings" in the footer reopens it. Clarity receives the same choice through its consent API.
+- Events sent: `generate_lead` (quote submitted), `form_start`, `quote_step`, `contact` (phone / email / WhatsApp clicks), `view_project`, `filter_projects`, `navigate_section`, `consent_update` and `web_vitals` (Core Web Vitals). In GA4, mark `generate_lead` as a key event.
+
+## Accessibility
+
+Skip link, labelled landmarks and headings, visible focus styles, labelled form fields with focus moved to each step, an accessible project dialog (focus trap, Escape, focus return), a pause button for the logo carousel, and reduced-motion support for all animations. The e2e suite runs axe (WCAG 2.2 AA) against the page, form, dialog and cookie banner.
+
+## Tests
+
+```bash
+pnpm test:unit   # Vitest: email provider, analytics/consent, JSON-LD, robots/sitemap/manifest, quote action
+pnpm test:e2e    # Playwright: content, SEO tags, quote flow + privacy, admin access, axe, keyboard, consent, mobile
+pnpm test        # both
+```
+
+The e2e suite recreates a local `gbingo_test` database (needs the Postgres `createdb`/`dropdb` tools), migrates and seeds it, builds into `.next-e2e` and serves on port 3200. Uploads and email are disabled and third-party scripts are blocked during the run.
+
 ## Database changes
 
 After changing collections or fields, create a migration and commit it:

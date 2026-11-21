@@ -72,17 +72,17 @@ export function Services({ services }: { services: Service[] }) {
   );
 
   return (
-    <section ref={root} id="services" className="relative overflow-hidden bg-navy-deep text-white">
+    <section ref={root} id="services" aria-labelledby="services-heading" className="relative overflow-hidden bg-navy-deep text-white">
       <div ref={track} className="flex flex-col lg:h-dvh lg:w-max lg:flex-row lg:items-center">
         <div className="flex shrink-0 flex-col justify-center px-5 py-24 md:px-8 lg:w-[38vw] lg:py-0 lg:pl-[max(2rem,calc((100vw-80rem)/2+2rem))]">
           <p className="text-xs font-semibold uppercase tracking-[0.3em] text-gold">What we do</p>
-          <h2 className="mt-6 font-display text-[clamp(2.25rem,5vw,4.5rem)] font-semibold leading-[1.02] tracking-tight">
+          <h2 id="services-heading" className="mt-6 font-display text-[clamp(2.25rem,5vw,4.5rem)] font-semibold leading-[1.02] tracking-tight">
             Three lines of service. One reliable partner.
           </h2>
-          <p className="mt-6 max-w-sm text-white/60">
+          <p className="mt-6 max-w-sm text-white/75">
             From the paper on your desk to the network behind it — sourced, branded and supported by one team.
           </p>
-          <p className="mt-10 hidden items-center gap-3 text-sm text-white/40 lg:flex">
+          <p aria-hidden className="mt-10 hidden items-center gap-3 text-sm text-white/65 lg:flex">
             Keep scrolling <span className="inline-block h-px w-16 bg-gold" />
           </p>
         </div>
@@ -94,11 +94,15 @@ export function Services({ services }: { services: Service[] }) {
           >
             <div className="flex items-start justify-between gap-8">
               <div>
-                <span className="font-display text-7xl font-semibold text-white/10 lg:text-9xl">0{i + 1}</span>
+                <span
+                  aria-hidden
+                  data-num={`0${i + 1}`}
+                  className="block font-display text-7xl font-semibold leading-none text-white/10 before:content-[attr(data-num)] lg:text-9xl"
+                />
                 <h3 className="mt-2 max-w-md font-display text-3xl font-semibold leading-tight lg:text-4xl">{s.title}</h3>
-                <p className="mt-4 max-w-md text-white/60">{s.summary}</p>
+                <p className="mt-4 max-w-md text-white/75">{s.summary}</p>
               </div>
-              <div className="hidden h-28 w-28 shrink-0 text-white/70 sm:block lg:h-40 lg:w-40">
+              <div aria-hidden className="hidden h-28 w-28 shrink-0 text-white/70 sm:block lg:h-40 lg:w-40">
                 <Glyph kind={s.key} />
               </div>
             </div>

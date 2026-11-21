@@ -23,6 +23,13 @@ export function Header() {
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open]);
+
   return (
     <header
       className={`fixed inset-x-0 top-0 z-50 transition-all duration-500 ${
@@ -30,22 +37,22 @@ export function Header() {
       }`}
     >
       <div className="mx-auto flex h-18 max-w-7xl items-center justify-between px-5 md:px-8">
-        <a href="#top" aria-label="G.BINGO Ltd home" className="flex items-center gap-3 text-white">
+        <a href="#top" className="flex items-center gap-3 text-white">
           <Logo className="h-9 w-9" />
           <span className="font-display text-lg font-semibold tracking-wide">
             G.BINGO<span className="text-gold"> Ltd</span>
           </span>
         </a>
 
-        <nav className="hidden items-center gap-8 md:flex">
+        <nav aria-label="Main" className="hidden items-center gap-8 md:flex">
           {links.map((l) => (
             <a
               key={l.href}
               href={l.href}
-              className="group relative text-sm font-medium text-white/75 transition-colors hover:text-white"
+              className="group relative text-sm font-medium text-white/85 transition-colors hover:text-white focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-gold"
             >
               {l.label}
-              <span className="absolute -bottom-1 left-0 h-px w-full origin-left scale-x-0 bg-gold transition-transform duration-300 group-hover:scale-x-100" />
+              <span aria-hidden className="absolute -bottom-1 left-0 h-px w-full origin-left scale-x-0 bg-gold transition-transform duration-300 group-hover:scale-x-100" />
             </a>
           ))}
           <a
@@ -57,15 +64,19 @@ export function Header() {
         </nav>
 
         <button
-          className="relative h-10 w-10 md:hidden"
+          type="button"
+          className="relative h-11 w-11 md:hidden focus-visible:outline-2 focus-visible:outline-gold"
           aria-label={open ? "Close menu" : "Open menu"}
           aria-expanded={open}
+          aria-controls="mobile-menu"
           onClick={() => setOpen((v) => !v)}
         >
           <span
+            aria-hidden
             className={`absolute left-2 right-2 h-0.5 bg-white transition-all duration-300 ${open ? "top-1/2 rotate-45" : "top-3.5"}`}
           />
           <span
+            aria-hidden
             className={`absolute left-2 right-2 h-0.5 bg-white transition-all duration-300 ${open ? "top-1/2 -rotate-45" : "top-6"}`}
           />
         </button>
@@ -74,6 +85,8 @@ export function Header() {
       <AnimatePresence>
         {open && (
           <motion.nav
+            id="mobile-menu"
+            aria-label="Main"
             initial={{ height: 0, opacity: 0 }}
             animate={{ height: "auto", opacity: 1 }}
             exit={{ height: 0, opacity: 0 }}

@@ -44,9 +44,11 @@ export function About({ settings }: { settings: Settings }) {
   );
 
   return (
-    <section ref={root} id="about" className="relative bg-paper py-28 md:py-40">
+    <section ref={root} id="about" aria-labelledby="about-heading" className="relative scroll-mt-20 bg-paper py-28 md:py-40">
       <div className="mx-auto max-w-7xl px-5 md:px-8">
-        <p className="mb-10 text-xs font-semibold uppercase tracking-[0.3em] text-muted">About us</p>
+        <h2 id="about-heading" className="mb-10 text-xs font-semibold uppercase tracking-[0.3em] text-muted">
+          About us
+        </h2>
         <p className="about-statement max-w-5xl font-display text-[clamp(1.75rem,4vw,3.5rem)] font-medium leading-[1.15] tracking-tight text-navy">
           {settings.mission.split(" ").map((w, i) => (
             <span key={i} className="about-word">
@@ -55,19 +57,25 @@ export function About({ settings }: { settings: Settings }) {
           ))}
         </p>
 
-        <div className="mt-24 grid grid-cols-2 gap-px overflow-hidden rounded-3xl bg-navy/10 md:grid-cols-4">
+        <dl className="mt-24 grid grid-cols-2 gap-px overflow-hidden rounded-3xl bg-navy/10 md:grid-cols-4">
           {settings.stats.map((s) => (
-            <div key={s.label} className="bg-paper p-6 md:p-10">
-              <p className="font-display text-5xl font-semibold text-navy md:text-7xl">
-                <span className="stat-num" data-value={s.value}>
+            <div key={s.label} className="flex flex-col-reverse bg-paper p-6 md:p-10">
+              <dt className="mt-3 text-sm text-muted">{s.label}</dt>
+              <dd className="font-display text-5xl font-semibold text-navy md:text-7xl">
+                <span className="sr-only">
                   {s.value}
+                  {s.suffix}
                 </span>
-                <span className="text-gold">{s.suffix}</span>
-              </p>
-              <p className="mt-3 text-sm text-muted">{s.label}</p>
+                <span aria-hidden>
+                  <span className="stat-num" data-value={s.value}>
+                    {s.value}
+                  </span>
+                  <span className="text-gold">{s.suffix}</span>
+                </span>
+              </dd>
             </div>
           ))}
-        </div>
+        </dl>
 
         <div className="mt-24 grid gap-10 md:grid-cols-2">
           <Reveal className="rounded-3xl bg-navy p-8 text-white md:p-12">

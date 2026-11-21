@@ -2,8 +2,9 @@ import { nodemailerAdapter } from "@payloadcms/email-nodemailer";
 
 type TransportOptions = NonNullable<NonNullable<Parameters<typeof nodemailerAdapter>[0]>["transportOptions"]>;
 type Provider = { transport: TransportOptions; from?: string };
+type Env = Record<string, string | undefined>;
 
-const providers: Record<string, (env: NodeJS.ProcessEnv) => Provider> = {
+const providers: Record<string, (env: Env) => Provider> = {
   mailjet: (env) => ({
     transport: {
       host: "in-v3.mailjet.com",
@@ -18,7 +19,7 @@ const providers: Record<string, (env: NodeJS.ProcessEnv) => Provider> = {
   }),
 };
 
-export function emailAdapter(env = process.env) {
+export function emailAdapter(env: Env = process.env) {
   const name = env.EMAIL_PROVIDER?.toLowerCase();
   if (!name) return undefined;
 

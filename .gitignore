@@ -20,6 +20,11 @@
 # production
 /build
 
+# tests
+/.next-e2e/
+/test-results/
+/playwright-report/
+
 # local Payload uploads (production uses Neon Object Storage)
 /media
 
