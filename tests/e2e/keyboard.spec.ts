@@ -38,9 +38,3 @@ test("project dialog traps focus, closes with Escape and returns focus", async (
   await expect(dialog).toBeHidden();
   await expect(trigger).toBeFocused();
 });
-
-test("partner logo animation can be paused", async ({ page }) => {
-  const toggle = page.getByRole("button", { name: "Pause logo animation" });
-  await toggle.click();
-  await expect(page.getByRole("button", { name: "Play logo animation" })).toHaveAttribute("aria-pressed", "true");
-});

@@ -1,10 +1,12 @@
 import { ImageResponse } from "next/og";
+import { brandDataUri } from "@/lib/brandImage";
 
 export const alt = "G.BINGO Ltd — Office supplies, branding and IT solutions in Rwanda";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
-export default function OpengraphImage() {
+export default async function OpengraphImage() {
+  const mark = await brandDataUri("gbingo-mark-reversed.svg");
   return new ImageResponse(
     (
       <div
@@ -20,22 +22,7 @@ export default function OpengraphImage() {
         }}
       >
         <div style={{ display: "flex", alignItems: "center", gap: 24 }}>
-          <div
-            style={{
-              display: "flex",
-              width: 96,
-              height: 96,
-              borderRadius: 48,
-              border: "10px solid #f4b400",
-              alignItems: "center",
-              justifyContent: "center",
-              color: "#f4b400",
-              fontSize: 36,
-              fontWeight: 800,
-            }}
-          >
-            GB
-          </div>
+          <img src={mark} width={173} height={96} alt="" />
           <div style={{ fontSize: 44, fontWeight: 700 }}>G.BINGO Ltd</div>
         </div>
         <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>

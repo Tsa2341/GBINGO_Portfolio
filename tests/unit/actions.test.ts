@@ -53,6 +53,15 @@ describe("sendQuote", () => {
     expect(create).not.toHaveBeenCalled();
   });
 
+  it("shows a readable message when contact fields are missing from the submission", async () => {
+    const fields: Partial<typeof valid> = { ...valid };
+    delete fields.name;
+    delete fields.email;
+    const result = await sendQuote(idle, form(fields as Record<string, string | string[]>));
+    expect(result).toEqual({ status: "error", message: "Please enter your name." });
+    expect(create).not.toHaveBeenCalled();
+  });
+
   it("silently accepts and drops bot submissions that fill the honeypot", async () => {
     const result = await sendQuote(idle, form({ ...valid, company_website: "https://spam.example" }));
     expect(result).toEqual({ status: "success" });

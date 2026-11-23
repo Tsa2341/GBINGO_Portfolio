@@ -44,6 +44,11 @@ body {
   outline-offset: 3px;
 }
 
+/* Headings focused by script to announce a new form step shouldn't get a focus ring. */
+[tabindex="-1"]:focus-visible {
+  outline: none;
+}
+
 ::selection {
   background: var(--gold);
   color: var(--navy-deep);
@@ -74,13 +79,44 @@ body {
   animation: marquee 40s linear infinite;
 }
 .marquee:hover .marquee-track,
-.marquee:focus-within .marquee-track,
-.marquee[data-paused="true"] .marquee-track {
+.marquee:focus-within .marquee-track {
   animation-play-state: paused;
+}
+
+@keyframes wall-up {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(calc(-50% - 0.5rem));
+  }
+}
+@keyframes wall-down {
+  from {
+    transform: translateY(calc(-50% - 0.5rem));
+  }
+  to {
+    transform: translateY(0);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .marquee-track {
     animation: none;
+  }
+  /* Without motion, lay every logo out in a wrapped grid instead of a clipped strip. */
+  #partners .marquee {
+    mask-image: none;
+  }
+  #partners .marquee-track {
+    width: auto;
+    max-width: 80rem;
+    margin-inline: auto;
+    padding-inline: 1.25rem;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  #partners .marquee-track > [aria-hidden="true"] {
+    display: none;
   }
 }

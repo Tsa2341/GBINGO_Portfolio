@@ -1,153 +1,169 @@
 "use client";
 
 import { useRef } from "react";
+import Image from "next/image";
 import { gsap } from "gsap";
 import { useGSAP } from "@gsap/react";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-import type { Service } from "@/lib/types";
+import type { Partner, Project, Service, Settings } from "@/lib/types";
+import { HeroCtas } from "./HeroCtas";
 
 gsap.registerPlugin(useGSAP, ScrollTrigger);
 
-export function Hero({ tagline, intro, services }: { tagline: string; intro: string; services: Service[] }) {
+const categoryLabel = { stationery: "Stationery", branding: "Branding", it: "IT solutions", general: "Supplies" } as const;
+
+type Card =
+  | { kind: "project"; project: Project }
+  | { kind: "service"; service: Service }
+  | { kind: "partner"; partner: Partner };
+
+function WorkCard({ card }: { card: Card }) {
+  if (card.kind === "partner") {
+    return (
+      <div className="flex h-28 items-center justify-center rounded-2xl bg-white px-6 shadow-[0_20px_50px_-20px_rgba(0,0,0,0.6)]">
+        <div className="relative h-14 w-full">
+          <Image src={card.partner.logo} alt="" fill sizes="220px" className="object-contain mix-blend-multiply" />
+        </div>
+      </div>
+    );
+  }
+  if (card.kind === "service") {
+    const s = card.service;
+    return (
+      <div className="rounded-2xl border border-gold/25 bg-gradient-to-br from-gold/[0.14] to-transparent p-5">
+        <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-gold">{categoryLabel[s.key]}</p>
+        <p className="mt-2 font-display text-lg leading-snug text-white">{s.title}</p>
+        <ul className="mt-3 space-y-1 text-sm text-white/60">
+          {s.items.slice(0, 3).map((it) => (
+            <li key={it}>— {it}</li>
+          ))}
+        </ul>
+      </div>
+    );
+  }
+  const p = card.project;
+  return (
+    <div className="rounded-2xl border border-white/10 bg-white/[0.05] p-5 backdrop-blur-sm">
+      <div className="flex items-center gap-3">
+        {p.logo && (
+          <div className="relative h-10 w-10 shrink-0 overflow-hidden rounded-lg bg-white">
+            <Image src={p.logo} alt="" fill sizes="40px" className="object-contain p-1" />
+          </div>
+        )}
+        <p className="text-xs font-medium text-white/60">{p.client}</p>
+      </div>
+      <p className="mt-4 font-display text-lg leading-snug text-white">{p.title}</p>
+      {p.highlight && <p className="mt-3 text-sm font-semibold text-gold">{p.highlight}</p>}
+    </div>
+  );
+}
+
+export function Hero({
+  settings,
+  services,
+  projects,
+  partners,
+}: {
+  settings: Settings;
+  services: Service[];
+  projects: Project[];
+  partners: Partner[];
+}) {
   const root = useRef<HTMLElement>(null);
-  const rings = useRef<SVGSVGElement>(null);
+
+  const cards: Card[] = [
+    ...projects.map((project) => ({ kind: "project" as const, project })),
+    ...services.map((service) => ({ kind: "service" as const, service })),
+    ...partners.map((partner) => ({ kind: "partner" as const, partner })),
+  ];
+  // Interleave kinds, then deal into three columns.
+  const mixed = cards.map((c, i) => ({ c, k: (i * 7) % cards.length })).sort((a, b) => a.k - b.k).map((x) => x.c);
+  const columns = [0, 1, 2].map((col) => mixed.filter((_, i) => i % 3 === col));
 
   useGSAP(
     () => {
       const mm = gsap.matchMedia();
-
       mm.add("(prefers-reduced-motion: no-preference)", () => {
-        const tl = gsap.timeline({ defaults: { ease: "expo.out" } });
-        tl.from(".ring", { strokeDashoffset: 900, duration: 2.2, stagger: 0.18, ease: "power3.inOut" })
-          .from(".ring-mark", { scale: 0.4, opacity: 0, transformOrigin: "50% 50%", duration: 1.2 }, "-=1.2")
-          .from(".hero-word", { yPercent: 110, rotate: 4, duration: 1.2, stagger: 0.06 }, 0.3)
-          .from(".hero-fade", { y: 24, opacity: 0, duration: 1, stagger: 0.1 }, "-=0.8")
-          .from(".hero-chip", { y: 30, opacity: 0, duration: 0.9, stagger: 0.08 }, "-=0.7");
+        gsap
+          .timeline({ defaults: { ease: "expo.out" } })
+          .from(".hw-col", { y: 160, opacity: 0, duration: 1.8, stagger: 0.15 }, 0)
+          .from(".hw-line", { yPercent: 110, duration: 1.1, stagger: 0.08 }, 0.2)
+          .from(".hw-fade", { y: 20, opacity: 0, duration: 0.9, stagger: 0.1 }, 0.7);
 
-        gsap.to(".ring-outer", { rotate: 360, duration: 60, repeat: -1, ease: "none", transformOrigin: "50% 50%" });
-        gsap.to(".ring-inner", { rotate: -360, duration: 40, repeat: -1, ease: "none", transformOrigin: "50% 50%" });
-
-        gsap.to(".hero-content", {
-          yPercent: -18,
+        gsap.to(".hw-copy", {
+          yPercent: -12,
           opacity: 0,
           ease: "none",
           scrollTrigger: { trigger: root.current, start: "top top", end: "bottom top", scrub: true },
         });
-        gsap.to(rings.current, {
-          scale: 1.35,
-          yPercent: 12,
+        gsap.to(".hw-wall", {
+          yPercent: -8,
           ease: "none",
           scrollTrigger: { trigger: root.current, start: "top top", end: "bottom top", scrub: true },
         });
-
-        const xTo = gsap.quickTo(rings.current, "x", { duration: 1.2, ease: "power3" });
-        const yTo = gsap.quickTo(rings.current, "y", { duration: 1.2, ease: "power3" });
-        const onMove = (e: PointerEvent) => {
-          xTo((e.clientX / window.innerWidth - 0.5) * 40);
-          yTo((e.clientY / window.innerHeight - 0.5) * 40);
-        };
-        window.addEventListener("pointermove", onMove);
-        return () => window.removeEventListener("pointermove", onMove);
       });
     },
     { scope: root },
   );
 
-  const words = tagline.split(" ");
+  const lines = ["Supplies, branding", "and IT that keep", "organisations moving."];
 
   return (
     <section
       ref={root}
       id="top"
       aria-labelledby="hero-heading"
-      className="grain relative isolate flex min-h-dvh items-center overflow-hidden bg-navy-deep text-white"
+      className="grain relative isolate flex min-h-dvh items-end overflow-hidden bg-navy-deep text-white lg:items-center"
     >
-      <div className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(60%_60%_at_75%_40%,rgba(244,180,0,0.18),transparent_70%),radial-gradient(50%_50%_at_10%_90%,rgba(56,90,170,0.35),transparent_70%)]" />
+      <div className="pointer-events-none absolute inset-0 -z-20 bg-[radial-gradient(50%_60%_at_80%_40%,rgba(244,180,0,0.12),transparent_70%),radial-gradient(45%_50%_at_0%_100%,rgba(56,90,170,0.3),transparent_70%)]" />
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-x-0 bottom-0 z-[1] h-full bg-[linear-gradient(to_top,#0b1324_0%,#0b1324_28%,rgba(11,19,36,0.94)_40%,rgba(11,19,36,0.8)_52%,rgba(11,19,36,0.55)_64%,rgba(11,19,36,0.28)_78%,rgba(11,19,36,0.08)_90%,transparent_100%)] lg:hidden"
+      />
 
-      <div className="pointer-events-none absolute -right-40 top-1/2 -z-10 h-[130vmin] w-[130vmin] -translate-y-1/2 opacity-40 md:-right-[22vmin] md:h-[95vmin] md:w-[95vmin] md:opacity-80">
-      <svg ref={rings} viewBox="0 0 400 400" className="h-full w-full" aria-hidden>
-        <g className="ring-outer">
-          <path
-            className="ring"
-            d="M320 90 A170 170 0 1 0 352 280"
-            fill="none"
-            stroke="rgba(255,255,255,0.3)"
-            strokeWidth="22"
-            strokeLinecap="round"
-            strokeDasharray="900"
-          />
-          <circle cx="200" cy="200" r="190" fill="none" stroke="rgba(255,255,255,0.06)" strokeWidth="1" />
-        </g>
-        <g className="ring-inner">
-          <path
-            className="ring"
-            d="M286 128 A118 118 0 1 0 306 252"
-            fill="none"
-            stroke="var(--gold)"
-            strokeWidth="24"
-            strokeLinecap="round"
-            strokeDasharray="900"
-          />
-        </g>
-        <text
-          className="ring-mark"
-          x="200"
-          y="232"
-          textAnchor="middle"
-          fontFamily="var(--font-display)"
-          fontWeight="800"
-          fontSize="96"
-          fill="var(--gold)"
+      <div className="mx-auto flex w-full max-w-7xl flex-col px-5 pb-12 pt-28 md:px-8 lg:pb-16">
+        <div className="hw-copy relative z-10 min-w-0 [text-shadow:0_2px_20px_rgba(11,19,36,0.85)] lg:max-w-[46%] lg:[text-shadow:none]">
+          <p className="hw-fade mb-6 text-xs font-semibold uppercase tracking-[0.3em] text-gold">
+            {settings.companyName} · Kigali, Rwanda
+          </p>
+          <h1 id="hero-heading" className="font-display text-[clamp(2.4rem,4.2vw,4rem)] font-semibold leading-[1.02] tracking-tight">
+            <span className="sr-only">{settings.tagline}</span>
+            <span aria-hidden>
+              {lines.map((l, i) => (
+                <span key={l} className="block overflow-hidden pb-[0.06em]">
+                  <span className={`hw-line block ${i === lines.length - 1 ? "text-gold" : ""}`}>{l}</span>
+                </span>
+              ))}
+            </span>
+          </h1>
+          <p className="hw-fade mt-6 hidden max-w-lg text-lg leading-relaxed text-white/70 sm:block">{settings.intro}</p>
+          <HeroCtas className="hw-fade mt-9" />
+        </div>
+
+        <div
+          className="hw-wall absolute inset-0 -z-10 min-w-0 opacity-70 [mask-image:linear-gradient(180deg,transparent,black_18%)] lg:left-auto lg:z-0 lg:w-[calc(min(50vw,44rem)+max(0px,(100vw-80rem)/2))] lg:opacity-100 lg:[mask-composite:intersect] lg:[mask-image:linear-gradient(180deg,transparent_6%,black_26%,black_84%,transparent),linear-gradient(90deg,transparent,black_12rem)]"
+          aria-hidden
         >
-          GB
-        </text>
-      </svg>
-      </div>
-
-      <div className="hero-content mx-auto w-full max-w-7xl px-5 pb-20 pt-32 md:px-8">
-        <p className="hero-fade mb-6 inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-4 py-1.5 text-xs font-medium uppercase tracking-[0.2em] text-gold-soft">
-          <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-gold" /> Kigali, Rwanda · Since 2020
-        </p>
-        <h1 id="hero-heading" className="max-w-4xl font-display text-[clamp(2.5rem,6vw,5rem)] font-semibold leading-[1] tracking-tight">
-          <span className="sr-only">{tagline}</span>
-          <span aria-hidden>
-            {words.map((w, i) => (
-              <span key={i} className="inline-block overflow-hidden pb-[0.08em] align-bottom">
-                <span className="hero-word inline-block">{w}&nbsp;</span>
-              </span>
+          <div className="marquee grid h-full -rotate-6 scale-110 grid-cols-2 gap-3 px-4 sm:grid-cols-3 lg:w-[min(50vw,44rem)] lg:gap-4 lg:pl-16 lg:pr-8">
+            {columns.map((col, ci) => (
+              <div key={ci} className={`hw-col overflow-hidden ${ci === 2 ? "hidden sm:block" : ""}`}>
+                <div
+                  className="marquee-track flex flex-col gap-4"
+                  style={{
+                    animationName: ci === 1 ? "wall-down" : "wall-up",
+                    animationDuration: `${48 + ci * 10}s`,
+                  }}
+                >
+                  {[...col, ...col, ...col, ...col].map((card, i) => (
+                    <WorkCard key={i} card={card} />
+                  ))}
+                </div>
+              </div>
             ))}
-          </span>
-        </h1>
-        <p className="hero-fade mt-8 max-w-xl text-lg leading-relaxed text-white/80">{intro}</p>
-        <div className="hero-fade mt-10 flex flex-wrap gap-4">
-          <a
-            href="#quote"
-            className="group inline-flex items-center gap-3 rounded-full bg-gold px-7 py-4 font-semibold text-navy-deep transition-transform hover:scale-[1.03] active:scale-95"
-          >
-            Request a quote
-            <span className="transition-transform group-hover:translate-x-1">→</span>
-          </a>
-          <a
-            href="#projects"
-            className="inline-flex items-center rounded-full border border-white/20 px-7 py-4 font-semibold text-white transition-colors hover:bg-white/10"
-          >
-            See our work
-          </a>
-        </div>
-
-        <div className="mt-16 grid max-w-3xl gap-3 sm:grid-cols-3">
-          {services.map((s, i) => (
-            <a
-              key={s.key}
-              href="#services"
-              className="hero-chip group rounded-2xl border border-white/10 bg-white/[0.04] p-4 backdrop-blur-sm transition-colors hover:border-gold/60 hover:bg-white/[0.08]"
-            >
-              <span className="font-display text-sm text-gold">0{i + 1}</span>
-              <p className="mt-1 text-sm font-medium leading-snug text-white/90">{s.title}</p>
-            </a>
-          ))}
+          </div>
         </div>
       </div>
+
     </section>
   );
 }

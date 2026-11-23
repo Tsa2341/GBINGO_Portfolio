@@ -1,9 +1,11 @@
 import { ImageResponse } from "next/og";
+import { brandDataUri } from "@/lib/brandImage";
 
 export const size = { width: 180, height: 180 };
 export const contentType = "image/png";
 
-export default function AppleIcon() {
+export default async function AppleIcon() {
+  const mark = await brandDataUri("gbingo-mark-reversed.svg");
   return new ImageResponse(
     (
       <div
@@ -14,13 +16,9 @@ export default function AppleIcon() {
           alignItems: "center",
           justifyContent: "center",
           background: "#0b1324",
-          color: "#f4b400",
-          fontSize: 84,
-          fontWeight: 800,
-          letterSpacing: -4,
         }}
       >
-        GB
+        <img src={mark} width={158} height={88} alt="" />
       </div>
     ),
     size,

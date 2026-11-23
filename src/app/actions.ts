@@ -44,13 +44,14 @@ async function notify(payload: Payload, q: Quote) {
 export async function sendQuote(_: QuoteState, formData: FormData): Promise<QuoteState> {
   if (formData.get("company_website")) return { status: "success" };
 
+  const text = (key: string) => String(formData.get(key) ?? "");
   const parsed = schema.safeParse({
     services: formData.getAll("services"),
-    details: formData.get("details"),
-    name: formData.get("name"),
-    organisation: formData.get("organisation") || undefined,
-    email: formData.get("email"),
-    phone: formData.get("phone") || undefined,
+    details: text("details"),
+    name: text("name"),
+    organisation: text("organisation") || undefined,
+    email: text("email"),
+    phone: text("phone") || undefined,
   });
   if (!parsed.success) return { status: "error", message: parsed.error.issues[0]?.message };
 

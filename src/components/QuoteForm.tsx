@@ -18,6 +18,9 @@ export function QuoteForm({ services }: { services: Service[] }) {
   const [step, setStep] = useState(0);
   const [picked, setPicked] = useState<string[]>([]);
   const [details, setDetails] = useState("");
+  // Send stays disabled until the contact fields are mounted, so a fast double-click on Continue can't submit an empty step.
+  const [contactReady, setContactReady] = useState(false);
+  const onContactMount = useCallback((el: HTMLInputElement | null) => setContactReady(!!el), []);
   const successRef = useRef<HTMLDivElement>(null);
   const started = useRef(false);
   const moved = useRef(false);
@@ -107,7 +110,7 @@ export function QuoteForm({ services }: { services: Service[] }) {
         Step {step + 1} of {steps.length}: {steps[step]}
       </p>
 
-      <div className="min-h-[300px]">
+      <div className="min-h-[22rem]">
         <AnimatePresence mode="wait">
           <motion.div
             key={step}
@@ -122,27 +125,40 @@ export function QuoteForm({ services }: { services: Service[] }) {
                   <h4 ref={focusHeading} tabIndex={-1} className="font-display text-2xl font-semibold outline-none">
                     What do you need?
                   </h4>
-                  <span className="mt-1 block text-sm text-white/70">Choose one or more.</span>
+                  <span className="mt-1 block text-sm text-white/60">Choose one or more.</span>
                 </legend>
                 <div className="grid gap-3">
-                  {[...services.map((s) => s.title), "Other supplies"].map((t) => {
+                  {[
+                    ...services.map((s) => ({ title: s.title, summary: s.summary })),
+                    { title: "Other supplies", summary: "Anything else your organisation needs." },
+                  ].map(({ title: t, summary }, i) => {
                     const on = picked.includes(t);
                     return (
                       <button
                         key={t}
                         type="button"
                         aria-pressed={on}
+                        aria-describedby={`quote-opt-${i}`}
                         onClick={() => toggle(t)}
-                        className={`flex items-center justify-between rounded-2xl border px-5 py-4 text-left font-medium transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold ${
-                          on ? "border-gold bg-gold text-navy-deep" : "border-white/25 bg-white/5 text-white hover:border-white/50"
+                        className={`group flex items-center gap-4 rounded-2xl border px-5 py-4 text-left transition duration-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold ${
+                          on
+                            ? "border-gold bg-gold/[0.12] shadow-[0_0_0_1px_rgba(244,180,0,0.35),0_12px_30px_-12px_rgba(244,180,0,0.35)]"
+                            : "border-white/15 bg-white/[0.03] hover:border-white/40 hover:bg-white/[0.06]"
                         }`}
                       >
-                        {t}
+                        <span className="min-w-0 flex-1">
+                          <span className="block font-medium text-white">{t}</span>
+                          <span id={`quote-opt-${i}`} className="mt-0.5 block text-sm text-white/55">
+                            {summary}
+                          </span>
+                        </span>
                         <span
                           aria-hidden
-                          className={`flex h-6 w-6 items-center justify-center rounded-full border ${on ? "border-navy-deep" : "border-white/40"}`}
+                          className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border text-xs font-bold transition ${
+                            on ? "border-gold bg-gold text-navy-deep" : "border-white/30 text-transparent group-hover:border-white/60"
+                          }`}
                         >
-                          {on ? "✓" : ""}
+                          ✓
                         </span>
                       </button>
                     );
@@ -185,7 +201,7 @@ export function QuoteForm({ services }: { services: Service[] }) {
                     <label htmlFor="quote-name" className={label}>
                       Full name <span aria-hidden>*</span>
                     </label>
-                    <input id="quote-name" name="name" required autoComplete="name" className={field} />
+                    <input id="quote-name" ref={onContactMount} name="name" required autoComplete="name" className={field} />
                   </div>
                   <div>
                     <label htmlFor="quote-org" className={label}>
@@ -228,22 +244,25 @@ export function QuoteForm({ services }: { services: Service[] }) {
             <span aria-hidden>← </span>Back
           </button>
         ) : (
-          <span />
+          <span id="quote-next-hint" className={`min-w-0 text-sm leading-snug text-white/50 ${canNext ? "invisible" : ""}`}>
+            Pick at least one to continue
+          </span>
         )}
         {step < steps.length - 1 ? (
           <button
             type="button"
             aria-disabled={!canNext}
             onClick={() => canNext && goTo(step + 1)}
-            className="rounded-full bg-gold px-8 py-4 font-semibold text-navy-deep transition hover:scale-[1.03] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white aria-disabled:cursor-not-allowed aria-disabled:opacity-50 aria-disabled:hover:scale-100"
+            aria-describedby={canNext ? undefined : "quote-next-hint"}
+            className="shrink-0 whitespace-nowrap rounded-full bg-gold px-7 py-4 font-semibold text-navy-deep transition hover:scale-[1.03] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white aria-disabled:cursor-not-allowed aria-disabled:bg-white/10 aria-disabled:text-white/55 aria-disabled:hover:scale-100"
           >
             Continue<span aria-hidden> →</span>
           </button>
         ) : (
           <button
             type="submit"
-            disabled={pending}
-            className="rounded-full bg-gold px-8 py-4 font-semibold text-navy-deep transition hover:scale-[1.03] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white disabled:opacity-60"
+            disabled={pending || !contactReady}
+            className="shrink-0 whitespace-nowrap rounded-full bg-gold px-7 py-4 font-semibold text-navy-deep transition hover:scale-[1.03] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white disabled:opacity-60"
           >
             {pending ? "Sending…" : "Send request"}
           </button>

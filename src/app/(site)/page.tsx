@@ -38,7 +38,7 @@ export default async function Home() {
       <SmoothScroll />
       <Header />
       <main id="main" tabIndex={-1} className="outline-none">
-        <Hero tagline={settings.tagline} intro={settings.intro} services={services} />
+        <Hero settings={settings} services={services} projects={projects} partners={partners} />
         <About settings={settings} />
         <Services services={services} />
         <Partners partners={partners} />

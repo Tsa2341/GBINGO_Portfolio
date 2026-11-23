@@ -38,7 +38,7 @@ export function Header() {
     >
       <div className="mx-auto flex h-18 max-w-7xl items-center justify-between px-5 md:px-8">
         <a href="#top" className="flex items-center gap-3 text-white">
-          <Logo className="h-9 w-9" />
+          <Logo className="h-9 w-auto" />
           <span className="font-display text-lg font-semibold tracking-wide">
             G.BINGO<span className="text-gold"> Ltd</span>
           </span>
