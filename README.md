@@ -42,12 +42,27 @@ Every setting is described in `.env.example`, including email (Mailjet or Gmail)
 The site runs on Netlify with a Neon Postgres database and Neon Object Storage for uploaded images.
 
 1. Create a Neon project, and an Object Storage bucket with read/write credentials.
-2. From your machine, with the production `DATABASE_URL`, `S3_*` values and admin credentials in your environment, prepare the database:
+2. Put the production `DATABASE_URL`, `PAYLOAD_SECRET`, `S3_*` values and admin credentials in `.env.production` (git-ignored; it overrides `.env` for production runs, and `.env` fills anything it leaves out), then prepare the database from your machine:
    ```bash
    NODE_ENV=production pnpm payload migrate
-   pnpm seed
+   NODE_ENV=production pnpm seed
    ```
 3. Import the repository in Netlify and add the environment variables from `.env.example` (a new `PAYLOAD_SECRET`, `DATABASE_URL`, `S3_*`, email settings and `NEXT_PUBLIC_SITE_URL`). Each deploy applies pending migrations and builds the site.
 4. Sign in at `/admin` on the live site.
 
 After going live, add the site to Google Search Console and submit `/sitemap.xml`.
+
+### Deploying without Git
+
+**Upload a zip:** run `make zip` and drop `upload/gbingo-site.zip` on Netlify's "Upload your project files" while signed in; Netlify builds it. The zip holds the last commit only, without `.env` files, so set the environment variables on the Netlify site first.
+
+**Or use the Netlify CLI**, which builds locally and uploads the result:
+
+```bash
+make netlify-login   # once
+make netlify-link    # once, pick the site
+make prod-migrate    # when there are new migrations
+make deploy          # or `make deploy-preview` for a draft URL
+```
+
+Run `make` to list every command.
