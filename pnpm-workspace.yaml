@@ -1,3 +1,9 @@
+# Also install Linux x64 binaries (sharp) so local `netlify deploy` builds run on Netlify's Linux functions.
+supportedArchitectures:
+  os: [current, linux]
+  cpu: [current, x64]
+  libc: [current, glibc]
+
 allowBuilds:
   esbuild: true
   sharp: true

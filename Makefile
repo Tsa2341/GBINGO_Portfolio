@@ -3,7 +3,7 @@
 	migrate migrate-create seed prod-migrate prod-seed prod-migrate-status \
 	netlify-login netlify-link deploy-preview deploy
 
-NETLIFY := pnpm dlx netlify-cli
+NETLIFY := pnpm dlx --package=netlify-cli netlify
 
 help: ## List the commands
 	@grep -E '^[a-zA-Z0-9_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[33m%-20s\033[0m %s\n", $$1, $$2}'

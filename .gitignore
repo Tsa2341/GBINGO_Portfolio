@@ -51,3 +51,6 @@ next-env.d.ts
 
 # Netlify upload zips
 /upload/
+
+# Local Netlify folder
+.netlify

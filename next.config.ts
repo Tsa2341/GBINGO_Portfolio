@@ -16,6 +16,15 @@ const nextConfig: NextConfig = {
     },
   },
   poweredByHeader: false,
+  // sharp picks its native binary at runtime, so tracing misses the Linux one needed by Netlify Functions.
+  outputFileTracingIncludes: {
+    "/**": [
+      "./node_modules/.pnpm/@img+sharp-linux-x64@*/**/*",
+      "./node_modules/.pnpm/@img+sharp-libvips-linux-x64@*/**/*",
+      "./node_modules/.pnpm/sharp@*/node_modules/@img/sharp-linux-x64/**/*",
+      "./node_modules/.pnpm/sharp@*/node_modules/@img/sharp-libvips-linux-x64/**/*",
+    ],
+  },
   async headers() {
     return [
       {
