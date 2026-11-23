@@ -89,6 +89,8 @@ export function Hero({
           .from(".hw-col", { y: 160, opacity: 0, duration: 1.8, stagger: 0.15 }, 0)
           .from(".hw-line", { yPercent: 110, duration: 1.1, stagger: 0.08 }, 0.2)
           .from(".hw-fade", { y: 20, opacity: 0, duration: 0.9, stagger: 0.1 }, 0.7);
+        // Start states are now applied, so the pre-paint hiding can lift without a flash.
+        delete document.documentElement.dataset.intro;
 
         gsap.to(".hw-copy", {
           yPercent: -12,

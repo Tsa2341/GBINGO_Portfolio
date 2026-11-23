@@ -42,9 +42,16 @@ export const viewport: Viewport = {
   colorScheme: "light",
 };
 
+// Hides intro-animated elements before first paint; Hero removes the flag once GSAP has set their start state.
+const introPendingScript =
+  "document.documentElement.dataset.intro='pending';setTimeout(function(){delete document.documentElement.dataset.intro},4000)";
+
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en-RW" className={`${display.variable} ${body.variable} antialiased`}>
+    <html lang="en-RW" className={`${display.variable} ${body.variable} antialiased`} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: introPendingScript }} />
+      </head>
       <body className="min-h-dvh font-sans">
         {analyticsEnabled && (
           <Script id="consent-defaults" strategy="beforeInteractive">

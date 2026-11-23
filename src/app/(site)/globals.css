@@ -100,6 +100,12 @@ body {
   }
 }
 
+@media (prefers-reduced-motion: no-preference) {
+  [data-intro="pending"] :is(.hw-col, .hw-line, .hw-fade) {
+    visibility: hidden;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .marquee-track {
     animation: none;
