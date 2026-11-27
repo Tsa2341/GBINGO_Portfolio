@@ -60,7 +60,7 @@ export function Projects({ projects }: { projects: Project[] }) {
   }, [active]);
 
   return (
-    <section id="projects" aria-labelledby="projects-heading" className="scroll-mt-20 bg-paper py-28 md:py-40">
+    <section id="projects" aria-labelledby="projects-heading" className="scroll-mt-18 bg-paper py-28 md:py-40">
       <div className="mx-auto max-w-7xl px-5 md:px-8">
         <div className="flex flex-col justify-between gap-8 md:flex-row md:items-end">
           <div>

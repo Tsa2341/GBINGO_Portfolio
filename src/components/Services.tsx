@@ -53,7 +53,7 @@ export function Services({ services }: { services: Service[] }) {
             trigger: root.current,
             start: "top top",
             end: () => `+=${distance()}`,
-            scrub: 1,
+            scrub: true,
             pin: true,
             invalidateOnRefresh: true,
           },
@@ -73,7 +73,7 @@ export function Services({ services }: { services: Service[] }) {
 
   return (
     <section ref={root} id="services" aria-labelledby="services-heading" className="relative overflow-hidden bg-navy-deep text-white">
-      <div ref={track} className="flex flex-col lg:h-dvh lg:w-max lg:flex-row lg:items-center">
+      <div ref={track} className="flex flex-col lg:h-svh lg:w-max lg:flex-row lg:items-center">
         <div className="flex shrink-0 flex-col justify-center px-5 py-24 md:px-8 lg:w-[max(38vw,calc((100vw-80rem)/2+30rem))] lg:py-0 lg:pl-[max(2rem,calc((100vw-80rem)/2+2rem))]">
           <p className="text-xs font-semibold uppercase tracking-[0.3em] text-gold">What we do</p>
           <h2 id="services-heading" className="mt-6 font-display text-[clamp(2.25rem,5vw,4.5rem)] font-semibold leading-[1.02] tracking-tight">

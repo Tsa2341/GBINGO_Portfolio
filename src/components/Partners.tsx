@@ -5,7 +5,7 @@ export function Partners({ partners }: { partners: Partner[] }) {
   const loop = [...partners, ...partners, ...partners, ...partners];
 
   return (
-    <section id="partners" aria-labelledby="partners-heading" className="scroll-mt-20 overflow-hidden border-y border-navy/10 bg-white pb-12 pt-20">
+    <section id="partners" aria-labelledby="partners-heading" className="scroll-mt-18 overflow-hidden border-y border-navy/10 bg-white pb-12 pt-20">
       <div className="mx-auto mb-4 max-w-7xl px-5">
         <h2 id="partners-heading" className="text-center text-xs font-semibold uppercase tracking-[0.3em] text-muted">
           Trusted by institutions across Rwanda

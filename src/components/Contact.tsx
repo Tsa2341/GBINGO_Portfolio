@@ -72,7 +72,7 @@ export function Contact({ settings, services }: { settings: Settings; services: 
       <section
         id="contact"
         aria-labelledby="contact-heading"
-        className="mx-auto grid max-w-7xl scroll-mt-20 items-start gap-14 px-5 py-28 md:px-8 md:py-36 lg:grid-cols-[1fr_1.15fr] lg:gap-20"
+        className="mx-auto grid max-w-7xl scroll-mt-18 items-start gap-14 px-5 py-28 md:px-8 md:py-36 lg:grid-cols-[1fr_1.15fr] lg:gap-20"
       >
         <div className="lg:sticky lg:top-28">
           <p className="text-xs font-semibold uppercase tracking-[0.3em] text-gold">Get in touch</p>

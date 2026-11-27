@@ -52,7 +52,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <head>
         <script dangerouslySetInnerHTML={{ __html: introPendingScript }} />
       </head>
-      <body className="min-h-dvh font-sans">
+      <body className="min-h-svh font-sans">
         {analyticsEnabled && (
           <Script id="consent-defaults" strategy="beforeInteractive">
             {consentDefaultsScript}

@@ -115,7 +115,7 @@ export function Hero({
       ref={root}
       id="top"
       aria-labelledby="hero-heading"
-      className="grain relative isolate flex min-h-dvh items-end overflow-hidden bg-navy-deep text-white lg:items-center"
+      className="grain relative isolate flex min-h-svh items-end overflow-hidden bg-navy-deep text-white lg:items-center"
     >
       <div className="pointer-events-none absolute inset-0 -z-20 bg-[radial-gradient(50%_60%_at_80%_40%,rgba(244,180,0,0.12),transparent_70%),radial-gradient(45%_50%_at_0%_100%,rgba(56,90,170,0.3),transparent_70%)]" />
       <div

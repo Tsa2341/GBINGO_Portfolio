@@ -243,17 +243,12 @@ export function QuoteForm({ services }: { services: Service[] }) {
           >
             <span aria-hidden>← </span>Back
           </button>
-        ) : (
-          <span id="quote-next-hint" className={`min-w-0 text-sm leading-snug text-white/50 ${canNext ? "invisible" : ""}`}>
-            Pick at least one to continue
-          </span>
-        )}
+        ) : (<div></div>)}
         {step < steps.length - 1 ? (
           <button
             type="button"
             aria-disabled={!canNext}
             onClick={() => canNext && goTo(step + 1)}
-            aria-describedby={canNext ? undefined : "quote-next-hint"}
             className="shrink-0 whitespace-nowrap rounded-full bg-gold px-7 py-4 font-semibold text-navy-deep transition hover:scale-[1.03] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white aria-disabled:cursor-not-allowed aria-disabled:bg-white/10 aria-disabled:text-white/55 aria-disabled:hover:scale-100"
           >
             Continue<span aria-hidden> →</span>
